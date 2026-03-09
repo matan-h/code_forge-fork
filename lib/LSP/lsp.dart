@@ -33,11 +33,14 @@ class LspOptions {
   final bool disableError;
   /// Map of user provided LSP initialization options.
   final Map<String, dynamic> initializationOptions;
+  /// Map of user provided configuration for LSP workspace
+  final Map<String, dynamic> workspaceConfig;
 
   LspOptions({
     required this.languageId,
     required this.workspacePath,
     this.initializationOptions = const {},
+    this.workspaceConfig = const {},
     this.capabilities = const LspClientCapabilities(),
     this.disableWarning = false,
     this.disableError = false,
@@ -110,6 +113,17 @@ class LspConfig {
       'jsonrpc': '2.0',
       'method': method,
       'params': params,
+    });
+  }
+  /// Sends a response to a server request.
+  Future<void> sendResponse({
+    required dynamic id,
+    required dynamic result,
+  }) async {
+    await transport.send({
+      'jsonrpc': '2.0',
+      'id': id,
+      'result': result,
     });
   }
 
@@ -227,9 +241,13 @@ class LspConfig {
     textDocumentCapabilities['publishDiagnostics'] = {
       'relatedInformation': true,
     };
+    final workspaceCapabilities = {'applyEdit': true};
+    if (config.workspaceConfig.isNotEmpty){
+      workspaceCapabilities["configuration"] = true;
+    }
 
     return {
-      'workspace': {'applyEdit': true},
+      'workspace': workspaceCapabilities,
       'textDocument': textDocumentCapabilities,
     };
   }
@@ -1084,9 +1102,6 @@ class LspStdioConfig extends LspConfig {
     await client.initialize();
     return client;
   }
-
-  // calling .lspConfig still works
-  LspConfig get lspConfig => this;
 }
 
 /// LspSocketConfig short for ws connect

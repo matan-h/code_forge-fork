@@ -100,6 +100,23 @@ class CodeForgeController implements DeltaTextInputClient {
 
       _lspResponsesSubscription = lspConfig!.responses.listen((data) async {
         try {
+          if (data['method'] == 'workspace/configuration') {
+            final id = data['id'];
+            final List<dynamic> items = data['params']['items'];
+            final config = lspConfig!.config;
+
+            // Map the server's requested "sections" to the user's Map values
+            final result = items.map((item) {
+              final String? section = item['section'];
+              if (section == null) return config.workspaceConfig;
+
+              // find that key in the user's map.
+              return config.workspaceConfig[section] ?? {};
+            }).toList();
+
+            await lspConfig!.sendResponse(id: id, result: result);
+          }
+
           if (data['method'] == 'workspace/applyEdit') {
             final Map<String, dynamic>? params = data['params'];
             if (params != null && params.isNotEmpty) {
